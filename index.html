@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Feste Nomen-Verb-Verbindungen</title>
+<meta name="description" content="Feste Nomen-Verb-Verbindungen üben: nur das Verb, auch offline.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Nomen-Verb">
+<meta name="theme-color" content="#f4f4f8">
+<style>
+@font-face { font-family: "Bricolage Grotesque"; font-weight: 200 800; font-style: normal; font-display: swap; src: url(fonts/bricolage-grotesque.woff2) format("woff2"); }
+@font-face { font-family: "Atkinson Hyperlegible"; font-weight: 400; font-style: normal; font-display: swap; src: url(fonts/atkinson-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Atkinson Hyperlegible"; font-weight: 700; font-style: normal; font-display: swap; src: url(fonts/atkinson-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Atkinson Hyperlegible"; font-weight: 400; font-style: italic; font-display: swap; src: url(fonts/atkinson-400-italic.woff2) format("woff2"); }
+/* Same structure as the Präpositionen Trainer: controls strip, progress rule, one card at a time; the learner types every answer.
+   Colours: pastel blue = Nomenteil, pastel pink = Verb. */
+:root {
+  --bg: #f4f4f8;
+  --card: #ffffff;
+  --ink: #1d1a2b;
+  --muted: #6a6680;
+  --line: #dcdae6;
+  --verb: #a0306a;
+  --verb-soft: #fbdbe9;
+  --noun: #2c679a;
+  --noun-soft: #d6e8fa;
+  --ext: #7f5fd0;
+  --ext-soft: #e9e1fb;
+  --good: #2f8f4e;
+  --good-soft: #dcf2e2;
+  --part: #a86a0c;
+  --part-soft: #fbeed3;
+  --bad: #c43d3d;
+  --bad-soft: #f9dede;
+  --display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #15131c; --card: #1f1c29; --ink: #ecebf3; --muted: #9c98b0; --line: #34303f;
+  --verb: #f4a9cb; --verb-soft: #48243a; --noun: #9ccbf2; --noun-soft: #1e3447; --ext: #a68af0; --ext-soft: #2f2650;
+  --good: #5cc27c; --good-soft: #1c3424; --part: #e3ad5a; --part-soft: #3a2c15; --bad: #ef7373; --bad-soft: #3f1f22;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #15131c; --card: #1f1c29; --ink: #ecebf3; --muted: #9c98b0; --line: #34303f;
+  --verb: #f4a9cb; --verb-soft: #48243a; --noun: #9ccbf2; --noun-soft: #1e3447; --ext: #a68af0; --ext-soft: #2f2650;
+  --good: #5cc27c; --good-soft: #1c3424; --part: #e3ad5a; --part-soft: #3a2c15; --bad: #ef7373; --bad-soft: #3f1f22;
+  color-scheme: dark }
+
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.5; }
+.wrap { max-width: 640px; margin: 0 auto; padding-block: 20px calc(48px + env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 18px; }
+
+header h1 { font-family: var(--display); font-weight: 800; font-size: clamp(1.6rem, 6vw, 2.2rem); line-height: 1.05; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+header p { margin: 6px 0 0; color: var(--muted); font-size: 0.92rem; }
+.legend { display: inline-flex; gap: 6px; vertical-align: middle; flex-wrap: wrap; }
+
+.topbar { display: flex; justify-content: flex-end; align-items: center; gap: 14px; flex-wrap: wrap; padding-top: calc(14px + env(safe-area-inset-top, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.pref { display: flex; align-items: center; gap: 6px; }
+.pref .lbl { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.seg.sm { border-radius: 8px; padding: 2px; }
+.seg.sm button { font-size: 0.78rem; padding: 3px 9px; border-radius: 6px; }
+.fixed { font-family: var(--display); font-weight: 700; font-size: 1.1rem; line-height: 1.25; color: var(--noun); background: var(--noun-soft); border-radius: 10px; padding: 10px 12px; flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.fixed.keep { white-space: nowrap; flex-shrink: 0; }
+.phrase { margin: 4px 0 0; font-family: var(--display); font-weight: 700; font-size: clamp(1.3rem, 5.6vw, 2rem); line-height: 1.45; overflow-wrap: anywhere; }
+.phrase .in.answer { margin-left: 6px; vertical-align: baseline; }
+.in.answer { font-size: 1.1rem; width: 8ch; padding: 4px 10px; line-height: 1.3; }
+.nobr { white-space: nowrap; }
+.refl { font-family: var(--display); font-weight: 700; font-size: 1.1rem; color: var(--muted); }
+
+.controls { display: flex; flex-direction: column; gap: 10px; }
+.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.row > .lbl { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); width: 64px; flex: none; }
+.seg { display: inline-flex; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+.seg button { font: inherit; font-size: 0.88rem; border: 0; background: transparent; color: var(--ink); padding: 6px 12px; border-radius: 7px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); font-weight: 700; }
+.seg button:disabled { opacity: .35; cursor: default; }
+.seg button:focus-visible, .btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.in:focus-visible { outline: 2px solid #8a8a8a; outline-offset: 2px; }
+
+.progress { display: flex; align-items: center; gap: 12px; font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; flex-wrap: wrap; }
+.bar { flex: 1; min-width: 120px; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--ink); transition: width .25s ease; }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px 20px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.eyebrow { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.word { font-family: var(--display); font-weight: 700; font-size: clamp(1.6rem, 6.5vw, 2.2rem); line-height: 1.1; margin: 4px 0 0; overflow-wrap: anywhere; }
+.hint { font-style: italic; color: var(--muted); margin-top: 2px; }
+.q { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+
+form { display: flex; flex-direction: column; gap: 12px; margin: 0; }
+.in-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.in-row .plus { color: var(--muted); font-weight: 700; }
+.in { font: inherit; font-family: var(--display); font-weight: 700; font-size: 1.1rem; color: var(--ink); background: var(--bg); border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+.in::placeholder { color: var(--muted); font-weight: 500; opacity: .8; }
+.in.noun { flex: 3 1 0; }
+.in.verb { flex: 1 1 7rem; min-width: 7rem; }
+.in-row.expr { flex-wrap: wrap; row-gap: 8px; }
+.in.inline { width: 11ch; line-height: 1.3; padding: 2px 8px; font-size: 1.05rem; border-width: 0 0 2px; border-color: var(--muted); border-radius: 6px 6px 0 0; vertical-align: baseline; }
+.in.inline.n { width: 13ch; border-bottom-color: var(--noun); }
+.in.inline.v { border-bottom-color: var(--verb); }
+.in:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
+.in.ok { border-color: var(--good); background: var(--good-soft); color: var(--good); }
+.in.partial { border-color: var(--part); background: var(--part-soft); color: var(--part); }
+.in.wrong { border-color: var(--bad); background: var(--bad-soft); color: var(--bad); }
+
+.sentence { font-size: 1.2rem; line-height: 2.1; overflow-wrap: anywhere; }
+
+.tag { display: inline-block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; padding: 1px 7px; border-radius: 999px; vertical-align: 1px; }
+.tag.N, .filled.n { background: var(--noun-soft); color: var(--noun); }
+.tag.V, .filled.v { background: var(--verb-soft); color: var(--verb); }
+.tag.E { background: var(--ext-soft); color: var(--ext); }
+.filled { font-weight: 700; padding: 0 3px; border-radius: 4px; }
+.sentence .filled.keep { white-space: nowrap; }
+.sentence .filled { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+
+.feedback { border-top: 1px solid var(--line); padding-top: 16px; display: flex; flex-direction: column; gap: 14px; }
+.verdict { font-family: var(--display); font-weight: 800; font-size: 1.2rem; }
+.verdict.ok { color: var(--good); }
+.verdict.partial { color: var(--part); }
+.verdict.wrong { color: var(--bad); }
+.res { border-left: 3px solid var(--line); padding: 2px 0 2px 12px; display: flex; flex-direction: column; gap: 6px; }
+.res.ok { border-color: var(--good); }
+.res.partial { border-color: var(--part); }
+.res.wrong { border-color: var(--bad); }
+.res-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.pattern { font-size: 1.1rem; }
+.pattern .nn { color: var(--noun); font-weight: 700; }
+.pattern .vv { color: var(--verb); font-weight: 700; }
+.yours { font-size: 0.9rem; color: var(--muted); }
+.yours b { color: var(--ink); }
+.why { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 0.95rem; }
+.ex { font-size: 0.98rem; }
+.en { display: block; color: var(--muted); font-style: italic; font-size: 0.9em; margin-top: 1px; }
+.ex .exl { margin-right: 6px;  font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+
+.actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn { font: inherit; font-weight: 700; padding: 12px 20px; border-radius: 12px; border: 1.5px solid var(--ink); background: var(--ink); color: var(--bg); cursor: pointer; }
+.btn.ghost { background: transparent; color: var(--ink); }
+.btn:disabled { opacity: .35; cursor: default; }
+
+.score { font-family: var(--display); font-weight: 800; font-size: 3rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.tally { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+.tally .ok { color: var(--good); } .tally .partial { color: var(--part); } .tally .wrong { color: var(--bad); }
+.missed { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; }
+.missed li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.missed li span:first-child { color: var(--muted); }
+.missed li span:last-child { font-weight: 700; text-align: right; }
+.small { font-size: 0.88rem; color: var(--muted); }
+/* touch screens: larger tap targets */
+@media (pointer: coarse), (max-width: 600px) {
+  .seg button { min-height: 40px; }
+  .seg.sm button { min-height: 36px; padding: 6px 12px; }
+  .in.inline { min-height: 38px; }
+}
+/* phones: controls on one line each, page tabs across the full width, "Next" always in reach */
+@media (max-width: 600px), (max-height: 500px) and (pointer: coarse) {
+  body { -webkit-text-size-adjust: 100%; }
+  button { touch-action: manipulation; }
+  .topbar { justify-content: space-between; gap: 8px; }
+  .pref { gap: 5px; }
+  .pref .lbl { letter-spacing: 0.02em; }
+  .seg.sm button { min-height: 40px; padding: 6px 9px; }
+  .seg button { min-height: 44px; }
+  #seg-page { display: flex; flex-wrap: nowrap; width: 100%; }
+  #seg-page button { flex: 1 1 0; min-width: 0; padding: 6px 0; }
+  #seg-page button:first-child { flex-grow: 1.5; }
+  .card { padding: 18px 16px; }
+  .in.answer, .in.inline { min-height: 44px; }
+  .btn { min-height: 48px; }
+  form .actions .btn { flex: 1; }
+  .feedback .actions { position: sticky; bottom: 0; background: var(--card); padding-block: 10px calc(10px + env(safe-area-inset-bottom, 0px)); margin-bottom: -10px; }
+  .feedback .actions .btn { flex: 1; }
+}
+.legal { font-size: 0.8rem; color: var(--muted); display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.legal details { border-top: 1px solid var(--line); padding-top: 6px; }
+.legal summary { cursor: pointer; font-weight: 700; color: var(--ink); padding: 6px 0; }
+.legal p, .legal ul { margin: 4px 0; } .legal ul { padding-left: 18px; }
+.legal a { color: inherit; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<nav class="topbar" aria-label="Display settings">
+    <div class="pref"><span class="lbl" data-t="english">English</span>
+      <div class="seg sm" id="seg-hints">
+        <button type="button" data-v="on" aria-pressed="true" data-t="on">On</button>
+        <button type="button" data-v="off" aria-pressed="false" data-t="off">Off</button>
+      </div>
+    </div>
+    <div class="pref"><span class="lbl" data-t="theme">Theme</span>
+      <div class="seg sm" id="seg-theme">
+        <button type="button" data-v="light" aria-pressed="true" data-t="light">Light</button>
+        <button type="button" data-v="dark" aria-pressed="false" data-t="dark">Dark</button>
+      </div>
+    </div>
+  </nav>
+<div class="wrap">
+  <header>
+    <h1>Feste Nomen-Verb-Verbindungen</h1>
+    <p><span data-t="sub">Nur das Verb wird abgefragt</span> · <span class="legend"><span class="tag N">NOMEN</span><span class="tag V">VERB</span></span></p>
+  </header>
+
+  <section class="controls" aria-label="Quiz settings">
+    <div class="row"><span class="lbl" data-t="layer">Layer</span>
+      <div class="seg" id="seg-layer">
+        <button type="button" data-v="1" aria-pressed="true" data-t="l1">1 · Ausdruck</button>
+        <button type="button" data-v="2" aria-pressed="false" data-t="l2">2 · Satz</button>
+      </div>
+    </div>
+    <div class="row"><span class="lbl" data-t="page">Page</span>
+      <div class="seg" id="seg-page"></div>
+    </div>
+  </section>
+
+  <div class="progress"><div class="bar"><i id="bar"></i></div><span id="count">0 / 0</span><span id="pts"></span></div>
+
+  <main id="stage" class="card" aria-live="polite"></main>
+
+  <footer class="legal" lang="de">
+    <div>© 2026 Ereldir · FNVV · Version 1</div>
+    <details>
+      <summary>Datenschutz</summary>
+      <p>Diese App sammelt keine personenbezogenen Daten: kein Konto, keine Cookies, kein Tracking, keine Analyse, keine Werbung.</p>
+      <ul>
+        <li>Gespeichert wird nur auf deinem Gerät (im Browser-Speicher): Englisch an/aus, hell/dunkel und die laufende Runde. Nichts davon wird gesendet.</li>
+        <li>Für die Offline-Nutzung legt der Browser eine Kopie der App-Dateien auf deinem Gerät ab.</li>
+        <li>Schriften und Symbole werden aus der App selbst geladen, nicht von fremden Servern.</li>
+        <li>Löschen: Website-Daten für diese Adresse im Browser löschen oder die App vom Home-Bildschirm entfernen.</li>
+        <li>Hosting: GitHub Pages (GitHub, Inc., USA). Beim Aufruf verarbeitet GitHub technisch nötige Daten wie deine IP-Adresse, siehe <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub General Privacy Statement</a>.</li>
+      </ul>
+      <p>Verantwortlich: Ereldir. Kontakt über <a href="https://github.com/Ereldir/feste-nomen-verb-verbindungen/issues">GitHub</a>.</p>
+    </details>
+    <details>
+      <summary>Urheberrecht und Kennzeichen</summary>
+      <p>© 2026 Ereldir. Programmcode, Gestaltung, Beispielsätze und App-Symbol: alle Rechte vorbehalten.</p>
+      <p>„FNVV“ und das FNVV-Symbol sind Kennzeichen von Ereldir (nicht eingetragen).</p>
+      <p>Die Beispielsätze sind eigene Texte. Die Auswahl der Verbindungen folgt einem Lehrbuch (Übungen 52–56). Diese App steht in keiner Verbindung zum Verlag, zu Apple oder zu GitHub.</p>
+      <p>Schriften: Bricolage Grotesque und Atkinson Hyperlegible, SIL Open Font License 1.1.</p>
+    </details>
+  </footer>
+</div>
+
+<script>
+// [page, book cue, English, noun part as fixed chip, reflexive, verb (infinitive), other accepted verbs,
+//  example sentence: [noun part], {0} = verb gap, gaps: [[answer, other accepted forms, verbs]]]
+const D = [
+// ---------- Seite 63 · Übung 52 ----------
+[63,"ausgeschlossen sein","to be excluded","in Frage",0,"kommen",["stellen"],"Für diese Stelle dürfte er kaum [in Frage] {0}.",[["kommen",[],["kommen"]]]],
+[63,"sich erfüllen","to come true","in Erfüllung",0,"gehen",[],"Sie hofft, dass ihr Wunsch bald [in Erfüllung] {0}.",[["geht",[],["gehen"]]]],
+[63,"zu arbeiten beginnen","to get down to work","an die Arbeit",0,"gehen",[],"Nach der langen Pause hatte niemand Lust, wieder [an die Arbeit] zu {0}.",[["gehen",[],["gehen"]]]],
+[63,"kontrollieren","to bring under control","unter Kontrolle",0,"bringen",[],"Die Feuerwehr konnte den Brand schnell [unter Kontrolle] {0}.",[["bringen",[],["bringen"]]]],
+[63,"sich mit Sport beschäftigen","to do sport","Sport",0,"treiben",[],"Als Kind hat sie jeden Tag [Sport] {0}.",[["getrieben",[],["treiben"]]]],
+[63,"informiert sein","to be informed","Bescheid",0,"wissen",[],"Ruf mich an, sobald du [Bescheid] {0}.",[["weißt",[],["wissen"]]]],
+[63,"beeindrucken","to impress","Eindruck",0,"machen",[],"Mit diesem Vortrag wirst du auf die Jury [großen Eindruck] {0}.",[["machen",[],["machen"]]]],
+[63,"beginnen","to tackle","in Angriff",0,"nehmen",[],"Nach dem Urlaub will das Team die Renovierung [in Angriff] {0}.",[["nehmen",[],["nehmen"]]]],
+[63,"miteinander handeln","to trade","Handel",0,"treiben",[],"Schon im Mittelalter haben die Städte am Rhein miteinander [Handel] {0}.",[["getrieben",[],["treiben"]]]],
+[63,"beantragen","to apply for","einen Antrag",0,"stellen",[],"Meine Nachbarin hat [einen Antrag] auf Elterngeld {0}.",[["gestellt",[],["stellen"]]]],
+[63,"kennen lernen","to make someone's acquaintance","die Bekanntschaft",0,"machen",[],"Auf der Reise haben wir [die Bekanntschaft] eines netten Ehepaars {0}.",[["gemacht",[],["machen"]]]],
+[63,"enden","to come to an end","ein Ende",0,"nehmen",[],"Der Streit hätte beinahe [ein böses Ende] {0}.",[["genommen",[],["nehmen"]]]],
+[63,"unsicher, zweifelhaft machen","to call into question","in Frage",0,"stellen",["kommen"],"Mit seiner Frage hat er das ganze Konzept [in Frage] {0}.",[["gestellt",[],["stellen"]]]],
+[63,"helfen","to give first aid","erste Hilfe",0,"leisten",[],"Im Kurs lernt man, wie man bei einem Unfall [erste Hilfe] {0}.",[["leistet",[],["leisten"]]]],
+[63,"sich unterhalten","to have a conversation","ein Gespräch",0,"führen",[],"Die beiden Chefinnen haben [ein langes Gespräch] hinter verschlossenen Türen {0}.",[["geführt",[],["führen"]]]],
+// ---------- Seite 64 · Übung 53 ----------
+[64,"eine andere Meinung haben","to take a different position","auf einem anderen Standpunkt",0,"stehen",[],"Man weiß, dass der Vorstand in dieser Sache [auf einem ganz anderen Standpunkt] {0}.",[["steht",[],["stehen"]]]],
+[64,"für wichtig halten","to attach importance to","Wert",0,"legen",[],"Denk daran, dass unsere Lehrerin auf saubere Hefte [großen Wert] {0}.",[["legt",[],["legen"]]]],
+[64,"schweigen","to be quiet about sth","den Mund",0,"halten",[],"Das bleibt unter uns, und ich hoffe, dass du [den Mund] {0}.",[["hältst",[],["halten"]]]],
+[64,"suchen","to start looking for","auf die Suche",1,"machen",[],"Als der Hund nicht nach Hause kam, beschlossen wir, uns [auf die Suche] zu {0}.",[["machen",[],["machen"]]]],
+[64,"modern werden","to be in fashion again","in Mode",0,"kommen",[],"Heb die alten Stiefel auf! Sie werden bestimmt wieder [in Mode] {0}.",[["kommen",[],["kommen"]]]],
+[64,"in eine schwierige Lage kommen","to fall upon hard times","in Not",0,"geraten",[],"Durch die Krise ist die kleine Firma [in große Not] {0}.",[["geraten",[],["geraten"]]]],
+[64,"nicht wichtig sein","not to matter","keine Rolle",0,"spielen",[],"Sie lädt alle Freunde ins Restaurant ein – die Preise scheinen für sie [keine Rolle] zu {0}.",[["spielen",[],["spielen"]]]],
+[64,"sich verabschieden","to say goodbye","Abschied",0,"nehmen",[],"Am Flughafen mussten wir endlich [Abschied] {0}.",[["nehmen",[],["nehmen"]]]],
+[64,"Kontakt aufnehmen","to get in touch","in Verbindung",1,"setzen",[],"Du solltest dich so bald wie möglich mit der Vermieterin [in Verbindung] {0}.",[["setzen",[],["setzen"]]]],
+[64,"losgehen, weggehen","to get a move on","auf den Weg",1,"machen",[],"Wir blieben nicht lange bei Oma, denn wir wollten uns vor dem Regen [auf den Weg] {0}.",[["machen",[],["machen"]]]],
+[64,"sich an etwas / jemandem orientieren","to follow the example of","ein Beispiel",1,"nehmen",[],"Deine Schwester lernt jeden Tag. Du könntest dir an ihr [ein Beispiel] {0}.",[["nehmen",[],["nehmen"]]]],
+[64,"der Nächste sein","whose turn is it","an die Reihe",0,"kommen",[],"Weißt du, wann ich endlich [an die Reihe] {0}?",[["komme",[],["kommen"]]]],
+[64,"Freunde werden","to make friends","Freundschaft",0,"schließen",[],"Die beiden Mädchen haben im Ferienlager schnell [Freundschaft] {0}.",[["geschlossen",[],["schließen"]]]],
+[64,"lästig, unangenehm sein","to get on someone's nerves","auf die Nerven",0,"gehen",[],"Du ahnst nicht, wie mir der Lärm der Baustelle [auf die Nerven] {0}.",[["geht",[],["gehen"]]]],
+[64,"geboren werden","to be born","zur Welt",0,"kommen",[],"Meine Oma erzählt oft, dass sie in einem kleinen Dorf [zur Welt] {0}.",[["gekommen ist",[],["kommen"]]]],
+[64,"nicht sprechen lassen","not to let someone speak","zu Wort",0,"kommen lassen",["kommen"],"In der Sitzung wollte sie etwas sagen, aber man ließ sie einfach nicht [zu Wort] {0}.",[["kommen",[],["kommen"]]]],
+// ---------- Seite 65 · Übung 54 ----------
+[65,"verlieren","to lose a match","eine Niederlage",0,"erleiden",[],"Viele erwarten, dass unser Verein am Samstag [eine Niederlage] {0}.",[["erleidet",[],["erleiden"]]]],
+[65,"anfangen zu brennen","to catch fire","in Brand",0,"geraten",[],"Bei dem Gewitter ist eine alte Scheune [in Brand] {0}.",[["geraten",[],["geraten"]]]],
+[65,"für sich verwenden","to take up (time, help)","in Anspruch",0,"nehmen",[],"Ich will Ihre Hilfe nicht zu lange [in Anspruch] {0}.",[["nehmen",[],["nehmen"]]]],
+[65,"sich entscheiden","to make a formal decision, usually in a group","einen Beschluss",0,"fassen",[],"Der Gemeinderat hat gestern [einen Beschluss] {0}.",[["gefasst",[],["fassen"]]]],
+[65,"fast versprechen","to hold out the prospect of","in Aussicht",0,"stellen",[],"Der Firma wurde ein großer Auftrag [in Aussicht] {0}.",[["gestellt",[],["stellen"]]]],
+[65,"da sein","to be available","zur Verfügung",0,"stehen",[],"Du weißt, dass ich dir bei Problemen immer [zur Verfügung] {0}.",[["stehe",[],["stehen"]]]],
+[65,"sich nicht beeilen","to take one's time","Zeit",1,"nehmen",[],"Unsere Lehrerin ist eine Frau, die sich für jede Frage [Zeit] {0}.",[["nimmt",[],["nehmen"]]]],
+[65,"sich für einen Beruf entscheiden","to choose a profession and start it","einen Beruf",0,"ergreifen",[],"Er wollte Pilot werden, aber seine Mutter riet ihm davon ab, [diesen Beruf] zu {0}.",[["ergreifen",[],["ergreifen"]]]],
+[65,"sich entscheiden","to make a decision","eine Entscheidung",0,"treffen",[],"Die Jury hat nach langer Beratung [eine Entscheidung] {0}.",[["getroffen",[],["treffen"]]]],
+[65,"anklagen","to press charges","Anklage",0,"erheben",[],"Gegen den Bürgermeister wurde letzte Woche [Anklage] {0}.",[["erhoben",[],["erheben"]]]],
+[65,"offiziell eröffnen","to put into operation","in Betrieb",0,"nehmen",[],"Die neue Straßenbahn wurde am Montag [in Betrieb] {0}.",[["genommen",[],["nehmen"]]]],
+[65,"hinsehen","to take a look","einen Blick",0,"werfen",[],"Er stieg auf den Stuhl, um [einen Blick] über die Mauer zu {0}.",[["werfen",[],["werfen"]]]],
+[65,"sich in eine Richtung bewegen","to head for","Kurs",0,"nehmen",[],"Wir sahen, dass das Schiff nach dem Ablegen [Kurs] auf Hamburg {0}.",[["nahm",[],["nehmen"]]]],
+[65,"sich vorbereiten","to make preparations","Vorbereitungen",0,"treffen",[],"Wir haben schon angefangen, [Vorbereitungen] für die Hochzeit zu {0}.",[["treffen",[],["treffen"]]]],
+[65,"etwas zu tun geben","to give someone something to do","Aufgaben",0,"stellen",[],"Im zweiten Semester wurden den Studenten [immer schwerere Aufgaben] {0}.",[["gestellt",[],["stellen"]]]],
+[65,"sich sorgen","to worry","Sorgen",1,"machen",[],"Alles ist gut gegangen; ihr braucht euch [keine Sorgen] zu {0}.",[["machen",[],["machen"]]]],
+[65,"mit der Arbeit aufhören","to finish work for the day","Feierabend",0,"machen",[],"Es ist schon sieben Uhr; ich finde, wir sollten jetzt [Feierabend] {0}.",[["machen",[],["machen"]]]],
+// ---------- Seite 66 · Übung 55 ----------
+[66,"möglich sein","to have a chance","eine Gelegenheit",1,"ergeben",["bieten"],"Er rief sie sofort an, weil er nicht sicher war, ob sich noch einmal [eine Gelegenheit] {0}.",[["ergeben würde",["ergab","ergibt","ergeben wird","bieten würde","bot","bietet","bieten wird"],["ergeben","bieten"]]]],
+[66,"Geld leihen","to borrow money from the bank","einen Kredit",0,"aufnehmen",[],"Für das neue Auto musste sie bei der Bank [einen Kredit] {0}.",[["aufnehmen",[],["aufnehmen"]]]],
+[66,"sich vorstellen, man wäre ein anderer","to put oneself in someone else's shoes","in jemandes Lage",1,"versetzen",[],"Man versteht einen Menschen erst, wenn man sich [in seine Lage] {0}.",[["versetzt",[],["versetzen"]]]],
+[66,"wählen","to make a choice","eine Auswahl",0,"treffen",[],"Die Speisekarte ist lang, darum brauche ich Zeit, um [eine Auswahl] zu {0}.",[["treffen",[],["treffen"]]]],
+[66,"aufhören zu funktionieren","to come to a standstill","zum Erliegen",0,"kommen",[],"Wegen des Streiks war der Zugverkehr völlig [zum Erliegen] {0}.",[["gekommen",[],["kommen"]]]],
+[66,"mit jemandem zusammen sein","to keep someone company","Gesellschaft",0,"leisten",[],"Ich gehe auch zum Bahnhof. Darf ich dir [Gesellschaft] {0}?",[["leisten",[],["leisten"]]]],
+[66,"fehlen","to be a shortage","Mangel",0,"herrschen",[],"Die Organisation schickt Helfer dorthin, wo [Mangel] an Wasser {0}.",[["herrscht",[],["herrschen"]]]],
+[66,"die Folgen einer Handlung tragen","to accept the consequences","die Konsequenzen",0,"ziehen",[],"Nach dem Skandal ist die Ministerin zurückgetreten und hat damit [die Konsequenzen] {0}.",[["gezogen",[],["ziehen"]]]],
+[66,"bezahlen","to pay","die Kosten",0,"tragen",[],"Das Dach muss neu gedeckt werden. Wer wird [die Kosten] {0}?",[["tragen",[],["tragen"]]]],
+[66,"gültig werden","to come into force","in Kraft",0,"treten",[],"Es ist geplant, dass die neue Regel im Sommer [in Kraft] {0}.",[["tritt",[],["treten"]]]],
+[66,"zu etwas zwingen wollen","to put pressure on someone","Druck",0,"ausüben",[],"Manche Eltern versuchen, auf ihre Kinder [Druck] {0}.",[["auszuüben",[],["ausüben"]]]],
+[66,"kritisieren","to criticise","Kritik",0,"üben",[],"Wir waren überrascht, dass niemand an dem Plan [Kritik] {0}.",[["übte",[],["üben"]]]],
+[66,"immer mehr belasten","to become a burden","zur Last",0,"werden",["fallen"],"Die viele Arbeit im Garten war ihm mit der Zeit [zur Last] {0}.",[["geworden",["gefallen"],["werden","fallen"]]]],
+[66,"etwas akzeptieren","to accept, to tolerate","in Kauf",0,"nehmen",[],"Der Kurs ist so gut, dass ich den langen Weg gern [in Kauf] {0}.",[["nehme",[],["nehmen"]]]],
+// ---------- Seite 67 · Übung 56 ----------
+[67,"kritisiert werden","to meet with criticism","auf Kritik",0,"stoßen",[],"Die neuen Parkgebühren sind bei den Anwohnern [auf Kritik] {0}.",[["gestoßen",[],["stoßen"]]]],
+[67,"achten, respektieren","to show consideration for","Rücksicht",0,"nehmen",[],"Im Bus sollten die Fahrgäste mehr [Rücksicht] aufeinander {0}.",[["nehmen",[],["nehmen"]]]],
+[67,"über etwas zu sprechen beginnen","to raise a topic","zur Sprache",0,"bringen",["kommen"],"In der Besprechung wurde auch das Problem mit der Heizung [zur Sprache] {0}.",[["gebracht",[],["bringen"]]]],
+[67,"etwas Kriminelles tun","to commit a crime","ein Verbrechen",0,"begehen",["verüben"],"Die Nachbarn haben Angst, dass der Einbrecher noch einmal [ein Verbrechen] {0}.",[["begeht",["verübt","begehen wird","verüben wird"],["begehen","verüben"]]]],
+[67,"handeln, um einen bestimmten Zweck zu erreichen","to take measures","Maßnahmen",0,"ergreifen",["treffen"],"Wegen der Hitze hat die Stadt [strenge Maßnahmen] {0}.",[["ergriffen",["getroffen"],["ergreifen","treffen"]]]],
+[67,"einen Streik beginnen","to go on strike","in Streik",0,"treten",[],"Heute Morgen sind die Piloten mehrerer Fluglinien [in Streik] {0}.",[["getreten",[],["treten"]]]],
+[67,"verantwortlich sein","to take responsibility","die Verantwortung",0,"übernehmen",[],"Wir suchten jemanden für die Kasse, aber keiner wollte [die Verantwortung] {0}.",[["übernehmen",[],["übernehmen"]]]],
+[67,"seine Meinung sagen","to comment on sth","Stellung",0,"nehmen",[],"Die Ministerin wollte zu den Vorwürfen noch nicht [Stellung] {0}.",[["nehmen",[],["nehmen"]]]],
+[67,"aufmerksam werden","to become suspicious","Verdacht",0,"schöpfen",[],"Der Betrüger war so freundlich, dass die alte Dame lange [keinen Verdacht] {0}.",[["schöpfte",[],["schöpfen"]]]],
+[67,"vergessen werden","to be forgotten","in Vergessenheit",0,"geraten",[],"Es heißt, dass die Malerin nach ihrem Tod schnell [in Vergessenheit] {0}.",[["geriet",["geraten ist","geraten war"],["geraten"]]]],
+[67,"möglich werden","to become possible","eine Möglichkeit",1,"ergeben",["bieten"],"Warte mit deiner Frage, bis sich [eine passende Möglichkeit] {0}.",[["ergibt",["bietet"],["ergeben","bieten"]]]],
+[67,"helfen","to do someone a favour","einen Dienst",0,"erweisen",[],"Mit eurer Hilfe beim Umzug habt ihr mir [einen großen Dienst] {0}.",[["erwiesen",[],["erweisen"]]]],
+[67,"vertrauen","to trust someone","Vertrauen",0,"schenken",[],"Kinder sind oft so offen, dass sie Fremden schnell [Vertrauen] {0}.",[["schenken",[],["schenken"]]]],
+[67,"sich wehren","to resist","Widerstand",0,"leisten",[],"Die Polizistin hielt den Dieb fest, auch wenn er [heftigen Widerstand] {0}.",[["leistete",["geleistet hat","geleistet hatte"],["leisten"]]]],
+[67,"zusammenhängen","there is a connection","ein Zusammenhang",0,"bestehen",[],"Die Forscher vermuten, dass zwischen den beiden Krankheiten [ein Zusammenhang] {0}.",[["besteht",[],["bestehen"]]]],
+[67,"nicht zunehmen","to stagnate","zum Stillstand",0,"kommen",[],"Die Bauarbeiten sind wegen des Frosts fast [zum Stillstand] {0}.",[["gekommen",[],["kommen"]]]]
+];
+
+/* Conjugated forms, so "right verb, wrong form" can be told apart from "wrong verb". */
+const FORMS = {
+  kommen: "komme kommst kommt kommen kam kamst kamen kamt gekommen käme komm",
+  gehen: "gehe gehst geht gehen ging gingst gingen gingt gegangen geh",
+  bringen: "bringe bringst bringt bringen brachte brachtest brachten brachtet gebracht",
+  treiben: "treibe treibst treibt treiben trieb triebst trieben getrieben",
+  wissen: "weiß weißt wisst wissen wusste wusstest wussten gewusst",
+  machen: "mache machst macht machen machte machtest machten gemacht mach",
+  nehmen: "nehme nimmst nimmt nehmen nehmt nahm nahmst nahmen genommen nimm",
+  stellen: "stelle stellst stellt stellen stellte stellten gestellt",
+  leisten: "leiste leistest leistet leisten leistete leisteten geleistet",
+  "führen": "führe führst führt führen führte führten geführt",
+  stehen: "stehe stehst steht stehen stand standen gestanden",
+  legen: "lege legst legt legen legte legten gelegt",
+  halten: "halte hältst hält halten haltet hielt hielten gehalten",
+  geraten: "gerate gerätst gerät geraten geratet geriet gerieten",
+  spielen: "spiele spielst spielt spielen spielte spielten gespielt",
+  setzen: "setze setzt setzen setzte setzten gesetzt",
+  "schließen": "schließe schließt schließen schloss schlossen geschlossen",
+  lassen: "lasse lässt lassen lasst ließ ließen gelassen",
+  erleiden: "erleide erleidest erleidet erleiden erlitt erlitten",
+  fassen: "fasse fasst fassen fasste fassten gefasst",
+  treffen: "treffe triffst trifft treffen trefft traf trafen getroffen",
+  erheben: "erhebe erhebst erhebt erheben erhob erhoben",
+  werfen: "werfe wirfst wirft werfen werft warf warfen geworfen",
+  ergreifen: "ergreife ergreifst ergreift ergreifen ergriff ergriffen",
+  ergeben: "ergebe ergibst ergibt ergeben ergab ergaben",
+  bieten: "biete bietest bietet bieten bot boten geboten",
+  aufnehmen: "aufnehmen aufgenommen aufzunehmen",
+  versetzen: "versetze versetzt versetzen versetzte versetzten",
+  herrschen: "herrsche herrschst herrscht herrschen herrschte herrschten geherrscht",
+  ziehen: "ziehe ziehst zieht ziehen zog zogen gezogen",
+  tragen: "trage trägst trägt tragen tragt trug trugen getragen",
+  treten: "trete trittst tritt treten tretet trat traten getreten",
+  "ausüben": "ausüben ausgeübt auszuüben",
+  "üben": "übe übst übt üben übte übten geübt",
+  werden: "werde wirst wird werden werdet wurde wurden geworden worden",
+  fallen: "falle fällst fällt fallen fiel fielen gefallen",
+  "stoßen": "stoße stößt stoßen stieß stießen gestoßen",
+  begehen: "begehe begehst begeht begehen beging begingen begangen",
+  "verüben": "verübe verübst verübt verüben verübte verübten",
+  "übernehmen": "übernehme übernimmst übernimmt übernehmen übernahm übernahmen übernommen",
+  "schöpfen": "schöpfe schöpfst schöpft schöpfen schöpfte schöpften geschöpft",
+  erweisen: "erweise erweist erweisen erwies erwiesen",
+  schenken: "schenke schenkst schenkt schenken schenkte schenkten geschenkt",
+  bestehen: "bestehe bestehst besteht bestehen bestand bestanden"
+};
+
+/* ---------- interface language: German, or English when "English" is on ---------- */
+const UI = {
+  english: ["Englisch", "English"], on: ["An", "On"], off: ["Aus", "Off"], theme: ["Ansicht", "Theme"],
+  light: ["Hell", "Light"], dark: ["Dunkel", "Dark"], layer: ["Ebene", "Layer"], l1: ["1 · Ausdruck", "1 · Expression"],
+  l2: ["2 · Satz", "2 · Sentence"], all: ["Alle", "All"], page: ["Seite", "Page"],
+  sub: ["Nur das Verb wird abgefragt", "Only the verb is tested"],
+  check: ["Prüfen", "Check"], next: ["Weiter", "Next"], results: ["Zum Ergebnis", "See results"],
+  done: ["Runde beendet", "Round complete"], review: ["Noch einmal üben", "To review"],
+  retry: ["{n} wiederholen", "Retry {n}"], newRound: ["Neue Runde", "New round"],
+  noMistakes: ["Keine Fehler in dieser Runde.", "No mistakes this round."],
+  yours: ["Deine Antwort", "Your answer"], example: ["Beispiel", "Example"],
+  inf: ["Verb im Infinitiv", "Verb in the infinitive"], form: ["Verb in der richtigen Form", "Verb in the right form"],
+  correctN: ["richtig", "correct"], partialN: ["teilweise", "partly"], wrongN: ["falsch", "wrong"], pageN: ["Seite", "page"]
+};
+const en = () => S.hints === "on";
+const T = (k, n) => UI[k][en() ? 1 : 0].replace("{n}", n);
+const VERDICT = { ok: ["Richtig", "Correct"], partial: ["Teilweise richtig", "Partly correct"], wrong: ["Falsch", "Wrong"] };
+const L = pair2 => pair2[en() ? 1 : 0];
+// one message, always in German; the English version is added when English is on
+const M = (de, enText) => ({ de, en: enText });
+const sayHTML = m => `${esc(m.de)}${en() ? `<span class="en">${esc(m.en)}</span>` : ""}`;
+
+/* ---------- pages = the book pages ---------- */
+const PAGES = [63, 64, 65, 66, 67];
+// shown as pages 1 to 5
+const pageNo = p => PAGES.indexOf(p) + 1;
+const E = i => { const [p, cue, enT, noun, r, v, va, s, g] = D[i]; return { p, cue, en: enT, noun, r, v, va, s, g }; };
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const norm = s => (s || "").toLowerCase().replace(/[.,;:!?"'()+]/g, " ").replace(/\s+/g, " ").trim().replace(/^sich /, "");
+const flat = s => s.replace(/ä/g, "a").replace(/ö/g, "o").replace(/ü/g, "u").replace(/ß/g, "ss").replace(/ae/g, "a").replace(/oe/g, "o").replace(/ue/g, "u");
+const LEMMA = {};
+Object.entries(FORMS).forEach(([l, f]) => f.split(" ").forEach(w => { (LEMMA[w] = LEMMA[w] || []).push(l); }));
+// every verb that any word of the answer belongs to
+const lemmasOf = t => t.split(" ").flatMap(w => LEMMA[w] || LEMMA[Object.keys(LEMMA).find(k => flat(k) === flat(w))] || []);
+const full = e => `${e.r ? "sich " : ""}${e.noun} ${e.v}`;
+function patternHTML(e) {
+  return `<span class="pattern">${e.r ? "sich " : ""}<span class="nn">${esc(e.noun)}</span> <span class="vv">${esc(e.v)}</span></span>`;
+}
+function filledSentence(e) {
+  return esc(e.s).replace(/\[([^\]]+)\]/, (_, n) => `<span class="filled n${n.length <= 16 ? " keep" : ""}">${n}</span>`)
+    .replace(/\{(\d)\}/g, (_, k) => `<span class="filled v">${esc(e.g[k][0])}</span>`);
+}
+
+/* ---------- grading: only the verb, no explanations of meaning ---------- */
+// Layer 1: the infinitive
+function gradeVerb(e, raw) {
+  let v = norm(raw);
+  const n = norm(e.noun); if (v.startsWith(n + " ")) v = v.slice(n.length + 1);
+  const ok = [e.v, ...e.va].map(norm), why = [];
+  let st;
+  if (!v) { st = "wrong"; why.push(M(`Kein Verb eingegeben. Hier: ${e.v}.`, `No verb entered. Here: ${e.v}.`)); }
+  else if (ok.includes(v)) { st = "ok"; if (v !== norm(e.v)) why.push(M(`${v} ist auch richtig.`, `${v} is also correct.`)); }
+  else if (ok.some(a => flat(a) === flat(v))) { st = "partial"; why.push(M(`Achte auf die Schreibung: ${e.v}.`, `Check the spelling: ${e.v}.`)); }
+  else if (lemmasOf(v).some(l => ok.some(a => a.split(" ").includes(l)))) { st = "partial"; why.push(M(`Richtiges Verb, aber gefragt ist der Infinitiv: ${e.v}.`, `Right verb, but give the infinitive: ${e.v}.`)); }
+  else { st = "wrong"; why.push(M(`Hier: ${e.v}.`, `Here: ${e.v}.`)); }
+  return { st, sts: [st], why };
+}
+// Layer 2: the verb in the form the sentence needs
+function gradeSentence(e, inputs) {
+  const why = [], sts = [];
+  e.g.forEach(([ans, alts, lemmas], i) => {
+    const t = norm(inputs[i]), okF = [ans, ...alts].map(norm);
+    if (!t) { why.push(M(`Kein Verb eingegeben. Hier: ${ans}.`, `No verb entered. Here: ${ans}.`)); sts.push("wrong"); return; }
+    if (okF.includes(t)) { sts.push("ok"); if (t !== norm(ans)) why.push(M(`${t} ist auch richtig.`, `${t} is also correct.`)); return; }
+    const near = [ans, ...alts].find(a => flat(norm(a)) === flat(t));
+    if (near) { why.push(M(`Achte auf die Schreibung: ${near}.`, `Check the spelling: ${near}.`)); sts.push("partial"); return; }
+    if (lemmasOf(t).some(l => lemmas.includes(l))) { why.push(M(`Richtiges Verb, falsche Form. Hier: ${ans}.`, `Right verb, wrong form. Here: ${ans}.`)); sts.push("partial"); return; }
+    why.push(M(`Hier: ${ans}.`, `Here: ${ans}.`)); sts.push("wrong");
+  });
+  const st = sts.every(s => s === "ok") ? "ok" : sts.every(s => s === "wrong") ? "wrong" : "partial";
+  return { st, sts, why };
+}
+
+/* ---------- state ---------- */
+const S = { layer: "1", page: "all", hints: "on", deck: [], i: 0, log: [], last: null };
+// every question of one page, in the order of the book
+function pageItems(n) {
+  const list = D.map((_, ei) => ({ ei, grp: n })).filter(x => D[x.ei][0] === PAGES[n]);
+  return list;
+}
+// One page = its full list. "All" = pages 63 to 67 in order.
+function items() {
+  if (S.page !== "all") return pageItems(PAGES.indexOf(+S.page));
+  return PAGES.flatMap((_, n) => pageItems(n));
+}
+// Shuffle a little: every question stays within 15 positions of its place, and inside its page.
+const TOL = 15;
+function localShuffle(list) {
+  return list.map((x, i) => ({ x, k: i + Math.random() * TOL }))
+    .sort((a, b) => a.x.grp - b.x.grp || a.k - b.k)
+    .map(o => o.x);
+}
+function start(retry) {
+  Object.assign(S, { deck: retry ? retry.slice() : localShuffle(items()), i: 0, log: [], last: null });
+  render();
+}
+function next() { S.i++; S.last = null; render(); }
+
+function progress() {
+  const total = S.deck.length, done = S.log.length;
+  $("bar").style.width = total ? (done / total * 100) + "%" : "0";
+  $("count").textContent = `${Math.min(S.i + 1, total)} / ${total}`;
+  const ok = S.log.filter(x => x.st === "ok").length, part = S.log.filter(x => x.st === "partial").length;
+  $("pts").textContent = `${ok} ${T("correctN")} · ${part} ${T("partialN")}`;
+}
+
+// the card shows only the phrase being asked; English line only when English is on
+const eyebrow = e => `<div class="eyebrow">${T("pageN")} ${pageNo(e.p)}</div>`;
+const phraseHead = e => {
+  const w = ((e.r ? "sich " : "") + e.noun).split(" "), last = w.pop();
+  return `${w.length ? esc(w.join(" ")) + " " : ""}<span class="nobr">${esc(last)}`;
+};
+const hint = e => en() && e.en ? `<div class="hint">${esc(e.en)}</div>` : "";
+const inAttrs = `autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"`;
+const whyList = why => why.length ? `<ul class="why">${why.map(m => `<li>${sayHTML(m)}</li>`).join("")}</ul>` : "";
+const nextBtn = () => `<div class="actions"><button class="btn" id="next" type="button">${T(S.i + 1 < S.deck.length ? "next" : "results")}</button></div>`;
+const exHTML = e => `<div class="ex"><span class="exl">${T("example")}</span>${filledSentence(e)}</div>`;
+function feedback(e, g, yours) {
+  return `<div class="feedback">
+    <div class="verdict ${g.st}">${L(VERDICT[g.st])}</div>
+    <div class="res ${g.st}">
+      <div class="res-head">${patternHTML(e)}</div>
+      <span class="yours">${T("yours")}: ${yours}</span>
+      ${whyList(g.why)}
+      ${exHTML(e)}
+    </div>
+    ${nextBtn()}
+  </div>`;
+}
+
+function render() {
+  progress();
+  if (S.i >= S.deck.length) return renderEnd();
+  const it = S.deck[S.i];
+  S.layer === "1" ? renderWord(it) : renderSentence(it);
+}
+
+/* Enter moves to the next empty field, then submits */
+function wireForm(onCheck) {
+  const f = $("f");
+  if (!f) return;
+  f.addEventListener("submit", ev => { ev.preventDefault(); onCheck(); });
+  const ins = [...f.querySelectorAll("input")];
+  ins.forEach((el, i) => el.addEventListener("keydown", ev => {
+    if (ev.key !== "Enter") return;
+    const nxt = ins.slice(i + 1).find(x => !x.value.trim());
+    if (nxt) { ev.preventDefault(); nxt.focus(); }
+  }));
+  const first = ins.find(x => !x.value) || ins[0];
+  first && first.focus({ preventScroll: true });
+}
+function wireNext() {
+  const b = $("next");
+  if (b) { b.onclick = next; b.focus({ preventScroll: true }); }
+}
+// keep what was typed when the card is redrawn (e.g. after switching the language)
+function keepTyped() {
+  const v = {};
+  document.querySelectorAll("#f input:not([disabled])").forEach(x => { v[x.id] = x.value; });
+  return v;
+}
+
+/* ---------- Layer 1: fixed noun part + verb in the infinitive ---------- */
+function renderWord(it, typed = {}) {
+  const e = E(it.ei), Ls = S.last;
+  const val = Ls ? Ls.inputs[0] : (typed.g0 || "");
+  $("stage").innerHTML = `<form id="f" novalidate>
+      <div>${eyebrow(e)}
+        <div class="phrase">${phraseHead(e)}<input class="in answer ${Ls ? Ls.g.st : ""}" id="g0" ${inAttrs} enterkeyhint="done" placeholder="Verb" aria-label="Verb" value="${esc(val)}" ${Ls ? "disabled" : ""}></span></div>
+        ${hint(e)}</div>
+      <div class="small">${T("inf")}</div>
+      ${Ls ? "" : `<div class="actions"><button class="btn" type="submit">${T("check")}</button></div>`}
+    </form>
+    ${Ls ? feedback(e, Ls.g, `<b>${esc(val || "–")}</b>`) : ""}`;
+  if (Ls) return wireNext();
+  wireForm(() => {
+    const v = $("g0").value.trim();
+    if (!v) { $("g0").focus(); return; }
+    const g = gradeVerb(e, v);
+    S.last = { inputs: [v], g };
+    S.log.push({ it, st: g.st });
+    render();
+  });
+}
+
+/* ---------- Layer 2: the example sentence, verb in the right form ---------- */
+function renderSentence(it, typed = {}) {
+  const e = E(it.ei), Ls = S.last;
+  const sentence = esc(e.s)
+    .replace(/\[([^\]]+)\]/, (_, n) => `<span class="filled n${n.length <= 16 ? " keep" : ""}">${n}</span>`)
+    .replace(/\{(\d)\}([.?!,;]?)/g, (_, k, punct) => {
+      const v = Ls ? Ls.inputs[k] : (typed["g" + k] || "");
+      return `<span class="nobr"><input class="in inline v ${Ls ? Ls.g.sts[k] : ""}" id="g${k}" ${inAttrs} enterkeyhint="${+k === e.g.length - 1 ? "done" : "next"}" placeholder="Verb" aria-label="Verb" value="${esc(v)}" ${Ls ? "disabled" : ""}>${punct}</span>`;
+    });
+  $("stage").innerHTML = `<div>${eyebrow(e)}${hint(e)}</div>
+    <form id="f" novalidate>
+      <div class="sentence">${sentence}</div>
+      ${Ls ? "" : `<div class="small">${T("form")}</div><div class="actions"><button class="btn" type="submit">${T("check")}</button></div>`}
+    </form>
+    ${Ls ? feedback(e, Ls.g, Ls.inputs.map(x => `<b>${esc(x || "–")}</b>`).join(" · ")) : ""}`;
+  if (Ls) return wireNext();
+  wireForm(() => {
+    const inputs = e.g.map((_, k) => $("g" + k).value.trim());
+    if (!inputs.some(Boolean)) { $("g0").focus(); return; }
+    const g = gradeSentence(e, inputs);
+    S.last = { inputs, g };
+    S.log.push({ it, st: g.st });
+    render();
+  });
+}
+
+/* ---------- end of round ---------- */
+function renderEnd() {
+  const total = S.deck.length;
+  const ok = S.log.filter(x => x.st === "ok").length, part = S.log.filter(x => x.st === "partial").length, bad = total - ok - part;
+  $("count").textContent = `${total} / ${total}`;
+  $("bar").style.width = "100%";
+  const review = S.log.filter(x => x.st !== "ok");
+  const list = review.map(x => { const e = E(x.it.ei); return `<li><span>${e.r ? "sich " : ""}${esc(e.noun)}</span><span>${esc(e.v)}</span></li>`; }).join("");
+  $("stage").innerHTML = `<div><div class="eyebrow">${T("done")}</div>
+      <div class="score">${ok} / ${total}</div>
+      <div class="tally"><span class="ok">${ok} ${T("correctN")}</span><span class="partial">${part} ${T("partialN")}</span><span class="wrong">${bad} ${T("wrongN")}</span></div></div>
+    ${review.length ? `<div><div class="q">${T("review")}</div><ul class="missed">${list}</ul></div>` : `<div>${T("noMistakes")}</div>`}
+    <div class="actions">
+      ${review.length ? `<button class="btn" id="retry" type="button">${T("retry", review.length)}</button>` : ""}
+      <button class="btn ${review.length ? "ghost" : ""}" id="again" type="button">${T("newRound")}</button>
+    </div>`;
+  if ($("retry")) $("retry").onclick = () => start(review.map(x => x.it));
+  $("again").onclick = () => start();
+}
+
+/* ---------- controls ---------- */
+function bindSeg(id, key) {
+  const seg = $(id);
+  seg.querySelectorAll("button").forEach(b => b.onclick = () => {
+    seg.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    S[key] = b.dataset.v; start();
+  });
+}
+function setSeg(id, v) { $(id).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x.dataset.v === v)); }
+function buildPageSeg() {
+  const opts = [{ id: "all", label: T("all") }, ...PAGES.map(p => ({ id: String(p), label: pageNo(p) }))];
+  $("seg-page").innerHTML = opts.map(o => `<button type="button" data-v="${o.id}" aria-pressed="${o.id === S.page}">${o.label}</button>`).join("");
+  bindSeg("seg-page", "page");
+}
+// static labels follow the language setting
+function applyUI() {
+  document.documentElement.lang = en() ? "en" : "de";
+  document.querySelectorAll("[data-t]").forEach(x => { x.textContent = T(x.dataset.t); });
+  buildPageSeg();
+}
+bindSeg("seg-layer", "layer");
+
+/* English and theme: display settings only, the round keeps going. Remembered in this browser. */
+const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+                set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+S.hints = store.get("nvv-hints") || "on";
+setSeg("seg-hints", S.hints);
+applyUI();
+$("seg-hints").querySelectorAll("button").forEach(b => b.onclick = () => {
+  S.hints = b.dataset.v; setSeg("seg-hints", S.hints); store.set("nvv-hints", S.hints);
+  const typed = keepTyped();
+  applyUI(); progress();
+  if (S.i >= S.deck.length) renderEnd();
+  else S.layer === "1" ? renderWord(S.deck[S.i], typed) : renderSentence(S.deck[S.i], typed);
+});
+function applyTheme(t) { document.documentElement.setAttribute("data-theme", t); document.querySelector('meta[name="theme-color"]').content = t === "dark" ? "#15131c" : "#f4f4f8"; setSeg("seg-theme", t); }
+const sysDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+applyTheme(store.get("nvv-theme") || (sysDark ? "dark" : "light"));
+$("seg-theme").querySelectorAll("button").forEach(b => b.onclick = () => { applyTheme(b.dataset.v); store.set("nvv-theme", b.dataset.v); });
+function roundState() {
+  return { layer: S.layer, page: S.page, deck: S.deck, i: S.last ? S.i + 1 : S.i, log: S.log, typed: S.last ? {} : keepTyped() };
+}
+function saveRound() { store.set("nvv-round", JSON.stringify(roundState())); }
+function restoreRound(d) {
+  if (!d || !Array.isArray(d.deck) || !d.deck.length || d.deck.some(x => !D[x.ei])) return false;
+  const { typed, layer, page, deck, i, log } = d;
+  Object.assign(S, { layer, page, deck, i, log, last: null });
+  setSeg("seg-layer", S.layer); buildPageSeg(); progress();
+  if (S.i >= S.deck.length) renderEnd();
+  else S.layer === "1" ? renderWord(S.deck[S.i], typed) : renderSentence(S.deck[S.i], typed);
+  return true;
+}
+// phones close background apps: an unfinished round is kept on the device and continues where it was
+let saved = null;
+try { saved = JSON.parse(store.get("nvv-round")); } catch (e) {}
+if (!saved || saved.i >= (saved.deck || []).length || !restoreRound(saved)) start();
+document.addEventListener("visibilitychange", () => { if (document.hidden) saveRound(); });
+window.addEventListener("pagehide", saveRound);
+// offline copy
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
